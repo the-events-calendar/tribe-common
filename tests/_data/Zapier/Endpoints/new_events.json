@@ -1,8 +1,0 @@
-{
-  "id": "new_events",
-  "display_name": "New Events",
-  "type"        : "queue",
-  "last_access" : "",
-  "count"       : "7",
-  "enabled"     : "true"
-}

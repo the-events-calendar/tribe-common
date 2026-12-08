@@ -1,8 +1,0 @@
-{
-  "id": "attendees",
-  "display_name": "Attendees",
-  "type"        : "queue",
-  "last_access" : "",
-  "count"       : "5",
-  "enabled"     : "true"
-}

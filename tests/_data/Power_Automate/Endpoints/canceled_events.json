@@ -1,8 +1,0 @@
-{
-  "id": "canceled_events",
-  "display_name": "Canceled Events",
-  "type"        : "queue",
-  "last_access" : "",
-  "count"       : "8",
-  "enabled"     : "true"
-}

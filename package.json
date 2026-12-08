@@ -36,7 +36,6 @@
     "build": "wp-scripts build",
     "start": "wp-scripts start",
     "dev": "WP_DEVTOOL=eval-source-map wp-scripts start",
-    "test": "TZ=UTC jest",
     "changelog": "npx @stellarwp/changelogger add",
     "spectral": "spectral lint"
   },
@@ -98,7 +97,6 @@
     "postcss-mixins": "^11.0.3",
     "postcss-nested": "^7.0.2",
     "postcss-preset-env": "^10.1.5",
-    "redux-mock-store": "^1.5.3",
     "stylelint-order": "^6.0.4",
     "webpack-merge": "^4.1.4"
   },
