@@ -12,7 +12,10 @@ declare( strict_types=1 );
 namespace TEC\Common\REST\TEC\V1\Traits;
 
 use TEC\Common\Contracts\Repository_Interface;
+use TEC\Common\REST\Password_Protected_Search;
+use TEC\Common\StellarWP\Arrays\Arr;
 use WP_Post_Type;
+use WP_REST_Request;
 use WP_REST_Response;
 
 /**
@@ -39,8 +42,6 @@ trait Read_Archive_Response {
 		$query = $this->build_query( $params );
 
 		$query->page( $page )->per_page( $per_page );
-
-		$query->where( 'tec_events_ignore', true );
 
 		$data  = $this->format_entity_collection( $query->all() );
 		$total = $query->found();
@@ -89,6 +90,7 @@ trait Read_Archive_Response {
 	 * Builds the entities query using the ORM.
 	 *
 	 * @since 6.9.0
+	 * @since 6.14.3 Left password-protected entities the requester cannot read out of the search matches.
 	 *
 	 * @param array $params The sanitized parameters to use for the request.
 	 *
@@ -125,6 +127,31 @@ trait Read_Archive_Response {
 		}
 
 		$query->by_args( $params );
+
+		if ( $search ) {
+			$unreadable = tribe( Password_Protected_Search::class )->get_unreadable_matches(
+				$this->get_post_type(),
+				$search,
+				$params['status'],
+				$this->get_request()
+			);
+
+			if ( $unreadable ) {
+				// The repository replaces `post__not_in` rather than merging it: keep the IDs already excluded.
+				$query->where(
+					'post__not_in',
+					array_values( array_unique( array_merge( Arr::list_to_array( $params['post__not_in'] ?? [] ), $unreadable ) ) )
+				);
+
+				/*
+				 * `WP_Query` skips `post__not_in` when `post__in` is not empty, so the IDs come out of `post__in` too.
+				 * An empty `post__in` would lift the restriction: use an ID that cannot match instead.
+				 */
+				if ( ! empty( $params['post__in'] ) ) {
+					$query->where( 'post__in', array_values( array_diff( Arr::list_to_array( $params['post__in'] ), $unreadable ) ) ?: [ 0 ] );
+				}
+			}
+		}
 
 		/**
 		 * Filters the query in the TEC REST API.
@@ -163,6 +190,15 @@ trait Read_Archive_Response {
 	 * @return string
 	 */
 	abstract public function get_current_rest_url(): string;
+
+	/**
+	 * Returns the request being handled.
+	 *
+	 * @since 6.14.3
+	 *
+	 * @return WP_REST_Request The request being handled.
+	 */
+	abstract public function get_request(): WP_REST_Request;
 
 	/**
 	 * Returns the post type object.

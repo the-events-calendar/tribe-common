@@ -31,6 +31,8 @@ trait Read_Entity_Response {
 	 * @since 6.9.0
 	 * @since 6.13.3 Scoped the password-required bypass to this entity's own ID, so a linked
 	 *            post with a different password is no longer disclosed.
+	 * @since 6.14.3 Runs the post checks on the ID `get_entity_post_id()` returns, and reads the entity without
+	 *            bypassing the Custom Tables query.
 	 *
 	 * @param array $params The sanitized parameters to use for the request.
 	 *
@@ -48,7 +50,9 @@ trait Read_Entity_Response {
 			);
 		}
 
-		if ( get_post_type( $id ) !== $this->get_post_type() ) {
+		$post_id = $this->get_entity_post_id( absint( $id ) );
+
+		if ( get_post_type( $post_id ) !== $this->get_post_type() ) {
 			return new WP_REST_Response(
 				[
 					'error' => __( 'The entity could not be read.', 'tribe-common' ),
@@ -63,7 +67,7 @@ trait Read_Entity_Response {
 
 		$request = $this->get_request();
 
-		if ( post_password_required( $id ) && $rest_controller->can_access_password_content( get_post( $id ), $request ) ) {
+		if ( post_password_required( $post_id ) && $rest_controller->can_access_password_content( get_post( $post_id ), $request ) ) {
 			/*
 			 * Re-check per post rather than bypassing globally: `get_formatted_entity()` below
 			 * may serialize linked posts (e.g. an Event's Organizer or Venue) that carry their
@@ -83,9 +87,8 @@ trait Read_Entity_Response {
 		try {
 			$entity = $this->get_orm()->by_args(
 				[
-					'id'                => $id,
-					'status'            => 'any',
-					'tec_events_ignore' => true,
+					'id'     => $id,
+					'status' => 'any',
 				]
 			)->first();
 
@@ -104,6 +107,23 @@ trait Read_Entity_Response {
 				remove_filter( 'post_password_required', $bypass, 10 );
 			}
 		}
+	}
+
+	/**
+	 * Returns the ID of the post that holds the entity's status, password and permissions.
+	 *
+	 * The requested ID by default; an endpoint whose IDs can point at something other than a post
+	 * (an Event Occurrence) maps them here. Private on purpose: override it in the class that uses
+	 * this trait directly; an override in a subclass, or in a class that inherits the trait, is ignored.
+	 *
+	 * @since 6.14.3
+	 *
+	 * @param int $id The requested entity ID.
+	 *
+	 * @return int The post ID.
+	 */
+	private function get_entity_post_id( int $id ): int {
+		return $id;
 	}
 
 	/**

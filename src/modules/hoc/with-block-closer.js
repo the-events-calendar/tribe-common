@@ -40,7 +40,8 @@ export default ( WrappedComponent ) => {
 		};
 
 		static defaultProps = {
-			classNameClickBlacklist: [ '.edit-post-sidebar' ],
+			// The block editor's settings sidebar: `.editor-sidebar`, or `.edit-post-sidebar` in editors that predate it.
+			classNameClickBlacklist: [ '.edit-post-sidebar', '.editor-sidebar' ],
 			onClose: noop,
 			onOpen: noop,
 		};
@@ -124,16 +125,25 @@ export default ( WrappedComponent ) => {
 		 * The check runs at click time because a popover, or a blacklisted node, can mount after
 		 * the listeners were added when the block opened.
 		 *
+		 * The block editor forwards clicks from its canvas iframe to the parent document by dispatching a
+		 * copy on the iframe element, which hides where in the canvas the click landed. A click on the
+		 * iframe holding the block is that copy, so it is ignored.
+		 *
 		 * @since 6.14.2
+		 * @since 6.14.3 Stopped treating clicks the block editor forwards from the iframe holding the block as outside clicks.
 		 *
 		 * @memberof WithBlockCloser
 		 * @param {EventTarget} target The clicked element.
 		 *
-		 * @return {boolean} Whether the target is inside a date picker popover or a blacklisted node.
+		 * @return {boolean} Whether the target is the iframe holding the block, or is inside a date picker popover or a blacklisted node.
 		 */
 		_isIgnoredClickTarget( target ) {
 			if ( typeof target?.closest !== 'function' ) {
 				return false;
+			}
+
+			if ( target === this.node?.ownerDocument.defaultView?.frameElement ) {
+				return true;
 			}
 
 			const selectors = [ DATE_PICKER_POPOVER_SELECTOR, ...this.props.classNameClickBlacklist ].join( ', ' );

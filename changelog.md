@@ -1,5 +1,18 @@
 # Changelog
 
+### [6.14.3] 2026-12-10
+
+* Fix - Applied the TEC REST API date filters to each recurring event occurrence instead of the first date of its series.
+* Fix - Fixed block editor checkboxes, such as "Enable 'Not Going' responses", "Add sale price", ticket fees and "Multi-day", looking empty when checked on WordPress 7.0 and later; they now use WordPress's own colors and focus ring.
+* Fix - Prevented the Event Date Time block's date and time panel from closing as soon as it opened when the Gutenberg plugin 24.5.0 is active, so event dates and times can be changed in the block editor again, and kept the Event Date Time and Event Price panels open when a setting in the block sidebar is clicked.
+* Fix - Restored the arrow on the start and end time pickers of the Event Date Time block, which showed as an empty box in the block editor.
+* Fix - Sites licensed through the Nexcess Plugin Stack now count as having an active plan, so the Nexcess banner shows for them.
+* Fix - Stop logging an "Undefined array key link" warning when the block editor opens an event with an RSVP.
+* Fix - Stopped treating a database lock as acquired when the wait for it timed out or failed, which had let two requests run work that must run one at a time.
+* Security - Hardened the block editor's requests for event details such as organizers and venues.
+* Security - Improved the security of searches in the shared REST API archives.
+* Tweak - Added a shared lookup of a post by its exact title, so Event Tickets Plus and Events Calendar Pro match posts by name the same way and prefer a live post over one in the trash.
+
 ### [6.14.2] 2026-11-25
 
 * Fix - Corrected the domain sent with license validation and plugin download requests on multisite networks whose network site address was saved without http:// or https://, so licenses validate instead of failing with "missing a valid domain".

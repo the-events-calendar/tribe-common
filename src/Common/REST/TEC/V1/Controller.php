@@ -71,6 +71,15 @@ class Controller extends Controller_Contract {
 	];
 
 	/**
+	 * The requests bound before the ones being dispatched, restored when each dispatch ends.
+	 *
+	 * @since 6.14.3
+	 *
+	 * @var array<WP_REST_Request|null>
+	 */
+	private array $previous_requests = [];
+
+	/**
 	 * Registers the filters and actions hooks added by the controller.
 	 *
 	 * @since 6.9.0
@@ -80,7 +89,9 @@ class Controller extends Controller_Contract {
 	protected function do_register(): void {
 		$this->container->singleton( Documentation::class );
 		$this->container->register( Endpoints::class );
-		add_filter( 'rest_pre_dispatch', [ $this, 'bind_request_object' ], 10, 3 );
+		// Outermost priorities, so every other callback filter sees the request being dispatched.
+		add_filter( 'rest_request_before_callbacks', [ $this, 'bind_request' ], PHP_INT_MIN, 3 );
+		add_filter( 'rest_request_after_callbacks', [ $this, 'restore_request' ], PHP_INT_MAX );
 		add_filter( 'tec_rest_v1_post_entity_transform', [ $this, 'hide_password_protected_data' ], 10000, 2 );
 	}
 
@@ -93,7 +104,8 @@ class Controller extends Controller_Contract {
 	 */
 	public function unregister(): void {
 		$this->container->get( Endpoints::class )->unregister();
-		remove_filter( 'rest_pre_dispatch', [ $this, 'bind_request_object' ] );
+		remove_filter( 'rest_request_before_callbacks', [ $this, 'bind_request' ], PHP_INT_MIN );
+		remove_filter( 'rest_request_after_callbacks', [ $this, 'restore_request' ], PHP_INT_MAX );
 		remove_filter( 'tec_rest_v1_post_entity_transform', [ $this, 'hide_password_protected_data' ], 10000 );
 	}
 
@@ -112,6 +124,8 @@ class Controller extends Controller_Contract {
 	 * Binds the request object to the singleton.
 	 *
 	 * @since 6.9.0
+	 * @deprecated 6.14.3 Use `bind_request()`, which the Controller hooks so the request is unbound when its dispatch ends.
+	 *                  No longer hooked to `rest_pre_dispatch`, so removing it from there has no effect.
 	 *
 	 * @param mixed           $response The request object.
 	 * @param WP_REST_Server  $server   The REST server.
@@ -120,7 +134,59 @@ class Controller extends Controller_Contract {
 	 * @return WP_REST_Request
 	 */
 	public function bind_request_object( $response, WP_REST_Server $server, WP_REST_Request $request ) {
+		_deprecated_function( __METHOD__, '6.14.3', __CLASS__ . '::bind_request' );
+
 		$this->container->singleton( WP_REST_Request::class, $request );
+
+		return $response;
+	}
+
+	/**
+	 * Binds the request being dispatched to the singleton, until `restore_request()` runs.
+	 *
+	 * Hooked to `rest_request_before_callbacks`, so the request is bound for the permission check and
+	 * the route callback, but not yet for `rest_pre_dispatch` or the route args' `validate_callback`
+	 * and `sanitize_callback`: `Endpoint::get_request()` returns an empty request there.
+	 *
+	 * @since 6.14.3
+	 *
+	 * @param mixed $response The response, or an error.
+	 * @param mixed $handler  The route handler.
+	 * @param mixed $request  The request object; anything else leaves the binding as it is.
+	 *
+	 * @return mixed The response, unchanged.
+	 */
+	public function bind_request( $response, $handler, $request ) {
+		// Push even when `$request` is ignored, so the paired `restore_request()` pops this entry and not the outer one.
+		$this->previous_requests[] = $this->container->isBound( WP_REST_Request::class ) ? $this->container->get( WP_REST_Request::class ) : null;
+
+		if ( $request instanceof WP_REST_Request ) {
+			$this->container->singleton( WP_REST_Request::class, $request );
+		}
+
+		return $response;
+	}
+
+	/**
+	 * Restores the request bound before the one that just finished.
+	 *
+	 * A request left bound would leak its context and `_fields` into entities formatted after it,
+	 * like the RSVP the block editor preloads after its own REST preloads.
+	 *
+	 * @since 6.14.3
+	 *
+	 * @param mixed $response The response, or an error.
+	 *
+	 * @return mixed The response, unchanged.
+	 */
+	public function restore_request( $response ) {
+		$previous = array_pop( $this->previous_requests );
+
+		if ( $previous instanceof WP_REST_Request ) {
+			$this->container->singleton( WP_REST_Request::class, $previous );
+		} else {
+			unset( $this->container[ WP_REST_Request::class ] );
+		}
 
 		return $response;
 	}

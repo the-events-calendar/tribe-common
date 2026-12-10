@@ -79,6 +79,7 @@ class DB_Lock {
 	 * To ensure back-compatibility with MySQL 5.6, the lock will hash the lock key using SHA1.
 	 *
 	 * @since 4.12.6
+	 * @since 6.14.3 Returned false when the MySQL lock wait timed out or failed.
 	 *
 	 * @param string $lock_key The name of the db lock key to acquire.
 	 *
@@ -133,6 +134,7 @@ class DB_Lock {
 	 * Tries to acquire the database lock using MySQL functions (`GET_LOCK` and `IS_FREE_LOCK`).
 	 *
 	 * @since 4.12.6
+	 * @since 6.14.3 Returned false when GET_LOCK timed out or failed; it had returned true for both.
 	 *
 	 * @param string $lock_key The lock key to try and acquire the lock for.
 	 * @param int    $timeout  The timeout, in seconds, to try and acquire the lock.
@@ -165,19 +167,25 @@ class DB_Lock {
 
 		);
 
-		if ( false === $acquired ) {
-			// Only log errors, a failure to acquire lock is not an error.
+		if ( in_array( $acquired, [ 1, '1' ], true ) ) {
+			return true;
+		}
+
+		/*
+		 * GET_LOCK returns 0 when the wait times out, which happens when another session takes the lock
+		 * between the IS_FREE_LOCK check and this call: not an error. It returns NULL when it fails, and
+		 * wpdb::get_var() returns null for a failed query too.
+		 */
+		if ( null === $acquired ) {
 			$log_data = [
 				'message' => 'Error while trying to acquire lock.',
 				'key'     => $lock_key,
-				'error'   => $wpdb->last_error
+				'error'   => $wpdb->last_error,
 			];
 			do_action( 'tribe_log', 'error', __CLASS__, $log_data );
-
-			return false;
 		}
 
-		return true;
+		return false;
 	}
 
 	/**

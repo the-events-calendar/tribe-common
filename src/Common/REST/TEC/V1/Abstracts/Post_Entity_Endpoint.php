@@ -341,7 +341,10 @@ abstract class Post_Entity_Endpoint extends Endpoint implements Post_Entity_Endp
 
 		$data = array_merge( (array) $formatted_post, $additional_properties );
 
-		$data['link'] = $data['permalink'] ?? $data['link'];
+		// `link` is missing when the request's `_fields` leave it out.
+		if ( isset( $data['permalink'] ) ) {
+			$data['link'] = $data['permalink'];
+		}
 		unset(
 			$data['permalink'],
 			$data['meta'],

@@ -23,6 +23,7 @@ class Tribe__Editor__Assets {
 	 *
 	 * @since 4.8
 	 * @since 6.14.1 Added the shared editor styles to the editor canvas styles group.
+	 * @since 6.14.3 Added Dashicons as a dependency of the shared editor styles, so the icon font loads in the editor canvas.
 	 *
 	 * @param string $key Which key we are checking against
 	 *
@@ -105,7 +106,7 @@ class Tribe__Editor__Assets {
 			$plugin,
 			'tribe-common-gutenberg-main-styles',
 			'app/style-main.css',
-			[],
+			[ 'dashicons' ],
 			'enqueue_block_editor_assets',
 			[
 				'prefix_asset_directory' => false,
