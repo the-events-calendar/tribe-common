@@ -1,5 +1,9 @@
 == Changelog ==
 
+= [6.14.3.1] 2026-12-11 =
+
+* Tweak - Added a shared helper that plugins use to store sensitive settings encrypted.
+
 = [6.14.3] 2026-12-10 =
 
 * Fix - Applied the TEC REST API date filters to each recurring event occurrence instead of the first date of its series.
