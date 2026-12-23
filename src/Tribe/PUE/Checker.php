@@ -2209,6 +2209,17 @@ if ( ! class_exists( 'Tribe__PUE__Checker' ) ) {
 		}
 
 		/**
+		 * Returns whether get_key() reads the network option, which it does while the plugin is network activated.
+		 *
+		 * @since 6.14.4
+		 *
+		 * @return bool
+		 */
+		public function reads_network_key(): bool {
+			return $this->is_plugin_active_for_network();
+		}
+
+		/**
 		 * Check whether the current plugin is active for the network or not.
 		 *
 		 * @return boolean Whether the plugin is network activated.

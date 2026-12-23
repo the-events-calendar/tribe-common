@@ -1,5 +1,7 @@
 <?php
 
+use TEC\Common\Log\Loggable_Url;
+
 
 class Tribe__Image__Uploader {
 	/**
@@ -35,6 +37,8 @@ class Tribe__Image__Uploader {
 	/**
 	 * Uploads a file and creates the media attachment or simply returns the attachment ID if existing.
 	 *
+	 * @since 6.14.4 Logs the image URL without its query string or credentials.
+	 *
 	 * @return int|bool The attachment post ID if the uploading and attachment is successful or the ID refers to an
 	 *                  attachment;
 	 *                  `false` otherwise.
@@ -65,7 +69,7 @@ class Tribe__Image__Uploader {
 			'debug',
 			__CLASS__,
 			[
-				'featured_image' => $this->featured_image,
+				'featured_image' => tribe( Loggable_Url::class )->location( $this->featured_image ),
 				'exists'         => $existing,
 				'id'             => $id,
 			]
@@ -80,6 +84,7 @@ class Tribe__Image__Uploader {
 	 * as they were provided so we try to recreate the original URL where it might be required.
 	 *
 	 * @since 4.11.5
+	 * @since 6.14.4 Logs the image URL without its query string or credentials.
 	 *
 	 * @param int|bool $id The id of the attachment if was uploaded correctly, false otherwise.
 	 *
@@ -96,8 +101,8 @@ class Tribe__Image__Uploader {
 
 		do_action( 'tribe_log', 'debug', __CLASS__, [
 			'message' => 'Retry upload decoding the URL of the image',
-			'url'     => $this->featured_image,
-			'decoded' => $decoded,
+			'url'     => tribe( Loggable_Url::class )->location( $this->featured_image ),
+			'decoded' => tribe( Loggable_Url::class )->location( $decoded ),
 		] );
 
 		// Maybe the URL was encoded and we need to convert it to a valid URL.
@@ -105,6 +110,8 @@ class Tribe__Image__Uploader {
 	}
 
 	/**
+	 * @since 6.14.4 Logs a failure by its message and the image URL without its query string or credentials, not the error data.
+	 *
 	 * @param string $file_url
 	 *
 	 * @return int
@@ -143,9 +150,8 @@ class Tribe__Image__Uploader {
 			$file = download_url( $file_url );
 			if ( is_wp_error( $file ) ) {
 				do_action( 'tribe_log', 'error', __CLASS__, [
-					'message' => $file->get_error_message(),
-					'url'     => $file_url,
-					'error'   => $file,
+					'message' => tribe( Loggable_Url::class )->in_text( $file->get_error_message() ),
+					'url'     => tribe( Loggable_Url::class )->location( $file_url ),
 				] );
 
 				return false;
@@ -169,9 +175,8 @@ class Tribe__Image__Uploader {
 
 		if ( is_wp_error( $attachment_id ) ) {
 			do_action( 'tribe_log', 'error', __CLASS__, [
-				'message' => $attachment_id->get_error_message(),
-				'url'     => $file_url,
-				'error'   => $attachment_id,
+				'message' => tribe( Loggable_Url::class )->in_text( $attachment_id->get_error_message() ),
+				'url'     => tribe( Loggable_Url::class )->location( $file_url ),
 			] );
 
 			return false;

@@ -3,6 +3,8 @@
  * Class for managing technical support components
  */
 
+use TEC\Common\Encryption\Secrets\Registry;
+
 // Don't load directly
 if ( ! defined( 'ABSPATH' ) ) {
 	die( '-1' );
@@ -79,6 +81,8 @@ if ( ! class_exists( 'Tribe__Support' ) ) {
 
 		/**
 		 * Collect system information for support
+		 *
+		 * @since 6.14.4 Leaves out the settings declared as secrets.
 		 *
 		 * @return array of system data for support
 		 */
@@ -209,7 +213,7 @@ if ( ! class_exists( 'Tribe__Support' ) ) {
 				'MU Plugins'             => $mu_plugins,
 				'Theme'                  => wp_get_theme()->get( 'Name' ),
 				'Multisite'              => is_multisite(),
-				'Settings'               => Tribe__Settings_Manager::get_options(),
+				'Settings'               => $this->get_public_settings(),
 				'WP Timezone'            => get_option( 'timezone_string' ) ? get_option( 'timezone_string' ) : esc_html__( 'Unknown or not set', 'tribe-common' ),
 				'WP GMT Offset'          => get_option( 'gmt_offset' ) ? ' ' . get_option( 'gmt_offset' ) : esc_html__( 'Unknown or not set', 'tribe-common' ),
 				'Default PHP Timezone'   => date_default_timezone_get(),
@@ -472,6 +476,31 @@ if ( ! class_exists( 'Tribe__Support' ) ) {
 			}
 
 			return self::$instance;
+		}
+
+		/**
+		 * Returns the Tribe options without the ones declared as secrets.
+		 *
+		 * @since 6.14.4
+		 *
+		 * @return array
+		 */
+		private function get_public_settings(): array {
+			$settings = Tribe__Settings_Manager::get_options();
+
+			if ( ! class_exists( Registry::class ) ) {
+				return $settings;
+			}
+
+			$registry = tribe( Registry::class );
+
+			foreach ( array_keys( $settings ) as $key ) {
+				if ( $registry->is_declared( Tribe__Main::OPTIONNAME, (string) $key ) ) {
+					unset( $settings[ $key ] );
+				}
+			}
+
+			return $settings;
 		}
 	}
 

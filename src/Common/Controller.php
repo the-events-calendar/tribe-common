@@ -26,6 +26,7 @@ class Controller extends Controller_Contract {
 	 *
 	 * @since 6.5.4
 	 * @since 6.14.1 Registered the editor controller.
+	 * @since 6.14.4 Registered the secret storage, signing secrets and license key storage controllers.
 	 *
 	 * @return void
 	 */
@@ -38,6 +39,9 @@ class Controller extends Controller_Contract {
 		$this->container->register( Key_Value_Cache\Controller::class );
 		$this->container->register( SVG\Controller::class );
 		$this->container->register( Editor\Controller::class );
+		$this->container->register( Encryption\Secrets\Controller::class );
+		$this->container->register( Signing_Secrets\Controller::class );
+		$this->container->register( Licensing\Key_Storage\Controller::class );
 
 		// Load controllers after all common libs are loaded and initial hooks are in place.
 		add_action( 'tribe_common_loaded', [ $this, 'load_controllers' ] );
@@ -61,6 +65,7 @@ class Controller extends Controller_Contract {
 	 *
 	 * @since 6.5.4
 	 * @since 6.14.1 Unregistered the editor controller.
+	 * @since 6.14.4 Unregistered the secret storage, signing secrets and license key storage controllers.
 	 *
 	 * @return void Filters and actions hooks added by the controller are be removed.
 	 */
@@ -72,5 +77,8 @@ class Controller extends Controller_Contract {
 		$this->container->get( SVG\Controller::class )->unregister();
 		$this->container->get( Editor\Controller::class )->unregister();
 		$this->container->get( Banners\Controller::class )->unregister();
+		$this->container->get( Licensing\Key_Storage\Controller::class )->unregister();
+		$this->container->get( Signing_Secrets\Controller::class )->unregister();
+		$this->container->get( Encryption\Secrets\Controller::class )->unregister();
 	}
 }

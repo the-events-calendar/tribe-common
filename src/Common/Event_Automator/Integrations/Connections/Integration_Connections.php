@@ -9,6 +9,7 @@
 
 namespace TEC\Event_Automator\Integrations\Connections;
 
+use TEC\Common\Encryption\Secrets\Registry;
 use TEC\Event_Automator\Traits\Last_Access;
 use TEC\Event_Automator\Traits\With_AJAX;
 use WP_Error;
@@ -224,14 +225,27 @@ abstract class Integration_Connections {
 	 * Set up the API secret key to use for generating tokens.
 	 *
 	 * @since 6.0.0 Migrated to Common from Event Automator
+	 * @since 6.14.4 Keeps the stored secret, and uses an empty one, when the stored secret cannot be read.
 	 */
 	protected function setup_api_secret() {
 		// Get the API Secret or set if empty.
 		$api_secret = $this->get_api_secret_option();
 		if ( empty( $api_secret ) ) {
-			$api_secret = $this->set_api_secret_option();
+			// A secret that cannot be read is not replaced here, as that would end every token issued with it.
+			$api_secret = $this->is_api_secret_unreadable() ? '' : $this->set_api_secret_option();
 		}
 		$this->api_secret = $api_secret;
+	}
+
+	/**
+	 * Whether the stored API secret key for this API class exists but cannot be read.
+	 *
+	 * @since 6.14.4
+	 *
+	 * @return bool
+	 */
+	private function is_api_secret_unreadable() {
+		return tribe( Registry::class )->is_unreadable( static::$api_secret_key, '' );
 	}
 
 	/**
@@ -274,12 +288,23 @@ abstract class Integration_Connections {
 	 * Decode the JWT access_token.
 	 *
 	 * @since 6.0.0 Migrated to Common from Event Automator
+	 * @since 6.14.4 Answers with a generic error, which does not say why, when the signing secret is empty.
 	 *
 	 * @param string $access_token The JWT access_token to decode.
 	 *
 	 * @return array<string|string>|WP_Error An array of the API Key pair or WP_Error.
 	 */
 	public function decode_jwt( $access_token ) {
+		if ( '' === (string) $this->get_api_secret() ) {
+			$error_message = _x(
+				'Access_token cannot be verified.',
+				'JWT access_token cannot be verified error message.',
+				'tribe-common'
+			);
+
+			return new WP_Error( 'invalid_token', $error_message, [ 'status' => 403 ] );
+		}
+
 		try {
 			$decoded = JWT::decode( $access_token, new Key( $this->get_api_secret(), 'HS256' ) );
 
@@ -567,10 +592,15 @@ abstract class Integration_Connections {
 	 * Set a connection with the provided id.
 	 *
 	 * @since 6.0.0 Migrated to Common from Event Automator
+	 * @since 6.14.4 Replaces an API secret key that cannot be read, so the new connection works.
 	 *
 	 * @param array<string|string> $api_key_data A specific api_key data to save.
 	 */
 	public function set_api_key_by_id( array $api_key_data ) {
+		if ( $this->is_api_secret_unreadable() ) {
+			$this->api_secret = $this->set_api_secret_option();
+		}
+
 		// hash the consumer id and secret if they start with the prefix.
 		$api_key_data['consumer_id'] = strpos( $api_key_data['consumer_id'], 'ci_' ) === 0
 			? static::api_hash( $api_key_data['consumer_id'] )

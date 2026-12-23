@@ -36,6 +36,7 @@ class Tribe__Settings_Manager {
 	 * updates the variable directly.
 	 *
 	 * @since 4.11.0
+	 * @since 6.14.4 Clears the cache instead of caching the stored value, which holds the declared secrets encrypted.
 	 *
 	 * @param string $option    Name of the updated option.
 	 * @param mixed  $old_value The old option value.
@@ -49,7 +50,7 @@ class Tribe__Settings_Manager {
 			return;
 		}
 
-		tribe_set_var( self::OPTION_CACHE_VAR_NAME, $value );
+		tribe_set_var( self::OPTION_CACHE_VAR_NAME, [] );
 	}
 
 	/**

@@ -1,6 +1,7 @@
 <?php
 
 use TEC\Common\Firebase\JWT\JWT as TEC_JWT;
+use TEC\Common\Log\Loggable_Url;
 
 /**
  * Custom class for communicating with the Promoter Auth Connector the class is created
@@ -19,6 +20,15 @@ class Tribe__Promoter__Connector {
 	 * @var bool
 	 */
 	public $authorized = false;
+
+	/**
+	 * Whether a call to the connector to authenticate the request user is in progress.
+	 *
+	 * @since 6.14.4
+	 *
+	 * @var bool
+	 */
+	private $authenticating = false;
 
 	/**
 	 * Get the base URL for interacting with the connector.
@@ -47,6 +57,7 @@ class Tribe__Promoter__Connector {
 	 *
 	 * @since 4.9
 	 * @since 6.10.1 Pass the domain as well.
+	 * @since 6.14.4 Hardened the call to the connector.
 	 */
 	public function authorize_with_connector( $user_id, $secret_key, $promoter_key, $license_key ) {
 		$url = $this->base_url() . 'connect';
@@ -72,10 +83,7 @@ class Tribe__Promoter__Connector {
 
 		$token = TEC_JWT::encode( $payload, $promoter_key, 'HS256' );
 
-		$response = $this->make_call( $url, [
-			'body'      => [ 'token' => $token ],
-			'sslverify' => false,
-		] );
+		$response = $this->make_call( $url, [ 'body' => [ 'token' => $token ] ] );
 
 		return (bool) $response;
 	}
@@ -83,14 +91,22 @@ class Tribe__Promoter__Connector {
 	/**
 	 * Authenticate the current request user with the Auth Connector
 	 *
-	 * @param string $user_id User ID.
+	 * @param int|false $user_id The ID of the user WordPress determined so far, or false.
 	 *
-	 * @return bool|string User ID or if promoter is authorized then it return true like a valid user.
+	 * @return int|false The ID of the user the connector identified, or the user ID passed in.
 	 *
 	 * @since 4.9
 	 * @since 6.10.1 Ensured that the authentication is only attempted in a REST request.
+	 * @since 6.14.4 Returns the user ID unchanged when called again while its connector call runs, and
+	 *            authenticates only while WordPress is serving a REST request, on a site connected to
+	 *            Promoter, over a verified connection, and as an existing user.
 	 */
 	public function authenticate_user_with_connector( $user_id ) {
+		// Plugins that log outgoing requests, like HTTP Requests Manager, check the current user during the call.
+		if ( $this->authenticating ) {
+			return $user_id;
+		}
+
 		$this->authorized = false;
 
 		// If user is already authenticated no need to move forward (wp-admin) and others.
@@ -99,8 +115,13 @@ class Tribe__Promoter__Connector {
 			return $user_id;
 		}
 
-		if ( ! Tribe__REST__System::is_rest_api() ) {
-			// Only attempt to authenticate if we are in a REST request.
+		// REST_REQUEST is defined once WordPress dispatches the request, and this filter runs again then.
+		if ( ! wp_is_serving_rest_request() ) {
+			return $user_id;
+		}
+
+		// The secret key is stored when the site connects to Promoter.
+		if ( ! $this->get_secret_key() ) {
 			return $user_id;
 		}
 
@@ -112,21 +133,32 @@ class Tribe__Promoter__Connector {
 
 		$url = $this->base_url() . 'connect/auth';
 
-		$response = $this->make_call( $url, [
-			'body'      => [
-				'token'  => $token,
-				'domain' => strtolower( untrailingslashit( preg_replace( '#^https?://#i', '', home_url( '/' ) ) ) ),
-			],
-			'sslverify' => false,
-		] );
+		$this->authenticating = true;
 
-		if ( ! $response ) {
+		try {
+			$response = $this->make_call(
+				$url,
+				[
+					'body' => [
+						'token'  => $token,
+						'domain' => strtolower( untrailingslashit( preg_replace( '#^https?://#i', '', home_url( '/' ) ) ) ),
+					],
+				]
+			);
+		} finally {
+			$this->authenticating = false;
+		}
+
+		// The connector answers with a user ID, so only the ID of an existing user is accepted.
+		$authenticated_user_id = filter_var( $response, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 1 ] ] );
+
+		if ( ! $authenticated_user_id || ! get_userdata( $authenticated_user_id ) ) {
 			return $user_id;
 		}
 
 		$this->authorized = true;
 
-		return $response;
+		return $authenticated_user_id;
 	}
 
 	/**
@@ -192,6 +224,7 @@ class Tribe__Promoter__Connector {
 	 * @param int $post_id Post ID.
 	 *
 	 * @since 4.9
+	 * @since 6.14.4 Hardened the call to the connector.
 	 */
 	public function notify_promoter_of_changes( $post_id ) {
 		$post_type = get_post_type( $post_id );
@@ -226,12 +259,7 @@ class Tribe__Promoter__Connector {
 
 		$url = $this->base_url() . 'connect/notify';
 
-		$args = [
-			'body'      => [ 'token' => $token ],
-			'sslverify' => false,
-		];
-
-		$this->make_call( $url, $args );
+		$this->make_call( $url, [ 'body' => [ 'token' => $token ] ] );
 	}
 
 	/**
@@ -256,6 +284,7 @@ class Tribe__Promoter__Connector {
 	 * Make the call to the remote endpoint.
 	 *
 	 * @since 4.9
+	 * @since 6.14.4 A failed call logs only the URL without its query or credentials, the response code and the transport error.
 	 *
 	 * @param array  $args Data to send.
 	 *
@@ -275,10 +304,9 @@ class Tribe__Promoter__Connector {
 				'debug',
 				__METHOD__,
 				[
-					'url'           => $url,
-					'args'          => $args,
-					'response'      => $response,
+					'url'           => tribe( Loggable_Url::class )->location( $url, false ),
 					'response_code' => $code,
+					'error'         => is_wp_error( $response ) ? tribe( Loggable_Url::class )->in_text( $response->get_error_message() ) : '',
 				]
 			);
 

@@ -6,7 +6,6 @@ import PropTypes from 'prop-types';
 import moment from 'moment';
 import { noop } from 'lodash';
 import classNames from 'classnames';
-import { ScrollTo, ScrollArea } from 'react-scroll-to';
 
 /**
  * WordPress dependencies
@@ -128,17 +127,12 @@ const TimePicker = ( {
 	};
 
 	const renderContent = ( { onClose } ) => (
-		<ScrollTo>
-			{ () => (
-				<PreventBlockClose>
-					<ScrollArea key="tribe-element-timepicker-items" className="tribe-editor__timepicker__items">
-						{ showAllDay &&
-							renderItem( { text: __( 'All Day', 'tribe-common' ), value: 'all-day' }, onClose ) }
-						{ getItems().map( ( item ) => renderItem( item, onClose ) ) }
-					</ScrollArea>
-				</PreventBlockClose>
-			) }
-		</ScrollTo>
+		<PreventBlockClose>
+			<div className="tribe-editor__timepicker__items">
+				{ showAllDay && renderItem( { text: __( 'All Day', 'tribe-common' ), value: 'all-day' }, onClose ) }
+				{ getItems().map( ( item ) => renderItem( item, onClose ) ) }
+			</div>
+		</PreventBlockClose>
 	);
 
 	return (

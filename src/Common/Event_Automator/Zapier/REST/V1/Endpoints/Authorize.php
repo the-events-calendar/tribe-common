@@ -9,6 +9,7 @@
 
 namespace TEC\Event_Automator\Zapier\REST\V1\Endpoints;
 
+use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
@@ -72,6 +73,7 @@ class Authorize extends Abstract_REST_Endpoint {
 	 * Authorize Access to the Zapier EndPoints.
 	 *
 	 * @since 6.0.0 Migrated to Common from Event Automator
+	 * @since 6.14.4 Answers with an error, and no token, when the signing secret is empty.
 	 *
 	 * @param WP_REST_Request $request The request object.
 	 *
@@ -80,6 +82,16 @@ class Authorize extends Abstract_REST_Endpoint {
 	public function get( WP_REST_Request $request ) {
 		// No cache headers to prevent hosting from caching the endpoint
 		nocache_headers();
+
+		if ( '' === (string) $this->api->get_api_secret() ) {
+			$error_message = _x(
+				'Authorization is unavailable. An administrator must check the Integrations settings.',
+				'Zapier REST API authorize error message while no access token can be issued.',
+				'tribe-common'
+			);
+
+			return new WP_REST_Response( new WP_Error( 'tec_automator_authorization_unavailable', $error_message, [ 'status' => 503 ] ), 503 );
+		}
 
 		$consumer_id       = $request->get_param( 'consumer_id' );
 		$consumer_secret   = $request->get_param( 'consumer_secret' );

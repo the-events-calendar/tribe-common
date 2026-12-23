@@ -120,6 +120,33 @@ final class Encryption {
 	 * @return string|null
 	 */
 	public function decrypt(): ?string {
+		return $this->decrypt_with( $this->get_keys() );
+	}
+
+	/**
+	 * Returns whether the value is encrypted and decrypts with the key from the first available source, so
+	 * encrypting it again would give a value that needs the same key.
+	 *
+	 * @since 6.14.4
+	 *
+	 * @return bool
+	 */
+	public function is_current(): bool {
+		$keys = $this->get_keys();
+
+		return $keys && null !== $this->decrypt_with( [ $keys[0] ] );
+	}
+
+	/**
+	 * Returns the value decrypted with the first of the keys that decrypts it, or null.
+	 *
+	 * @since 6.14.4
+	 *
+	 * @param string[] $keys The keys to try, in order.
+	 *
+	 * @return string|null
+	 */
+	private function decrypt_with( array $keys ): ?string {
 		if ( ! $this->is_encrypted() ) {
 			return null;
 		}
@@ -136,7 +163,7 @@ final class Encryption {
 		$nonce      = substr( $decoded, 0, SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES );
 		$ciphertext = substr( $decoded, SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES );
 
-		foreach ( $this->get_keys() as $key ) {
+		foreach ( $keys as $key ) {
 			try {
 				$plaintext = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt( $ciphertext, $this->context, $nonce, $key );
 			} catch ( Throwable $exception ) {

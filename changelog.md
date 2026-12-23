@@ -1,5 +1,20 @@
 # Changelog
 
+### [6.14.4] 2026-12-21
+
+* Fix - Prevented the time dropdowns in the block editor (event start and end times, recurrence times and ticket sale times) from crashing their block when the Gutenberg plugin is active, so a time or All Day can be picked from the list again.
+* Fix - Stopped Promoter's REST requests from crashing with a memory error when a plugin that logs outgoing requests, such as HTTP Requests Manager, checks the current user while the site asks the Promoter connector who the user is. [SMTNC-3082]
+* Security - Added additional permission checks to the background process that sets featured images on imported posts.
+* Security - Added additional protection to the sign-in Promoter uses to connect to the site.
+* Security - Hardened the password checks of searches in the REST API archives.
+* Security - Improved how license keys and the Seating connection are stored, and added a notice when saved license keys cannot be read.
+* Security - Improved the handling of Promoter connections and background processes.
+* Security - Improved the security of the connection to Promoter.
+* Security - Stored the signing secrets of the Zapier, Power Automate and Promoter connections encrypted in the database once every installed plugin that bundles Common can read them.
+* Security - Tightened the checks the site runs before it accepts a Promoter sign-in. (CVE-2025-12127)
+* Tweak - Added shared storage that keeps the credentials plugins declare encrypted in the database.
+* Language - 7 new strings added, 35 updated, 1 fuzzied, and 0 obsoleted.
+
 ### [6.14.3.1] 2026-12-11
 
 * Tweak - Added a shared helper that plugins use to store sensitive settings encrypted.

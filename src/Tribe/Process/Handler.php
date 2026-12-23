@@ -134,6 +134,7 @@ abstract class Tribe__Process__Handler {
 	 *
 	 * @since 4.7.23
 	 * @since 4.9.5 Pulled the `maybe_handle` implementation of the `WP_Async_Request` class.
+	 * @since 6.14.4 Logs the names of the data fields, not their values.
 	 *
 	 * @param array|null $data_source A source of data if not provided in the request; used for
 	 *                                cron-based fallback.
@@ -152,16 +153,7 @@ abstract class Tribe__Process__Handler {
 				$data_source = $_POST;
 			}
 
-			do_action(
-				'tribe_log',
-				'debug',
-				$this->identifier,
-				[
-					'action'      => 'async_handling',
-					'data_source' => $data_source,
-					'payload'     => $_POST,
-				]
-			);
+			$this->log( 'debug', 'async_handling', $data_source );
 
 			$this->handle( $data_source );
 
@@ -175,11 +167,7 @@ abstract class Tribe__Process__Handler {
 		 */
 		wp_clear_scheduled_hook( $this->healthcheck_cron_hook_id, [ $data_source ] );
 
-		do_action(
-			'tribe_log',
-			'debug',
-			$this->identifier,
-			array_merge( [ 'action' => 'cron_handling' ], $data_source ) );
+		$this->log( 'debug', 'cron_handling', $data_source );
 
 		$this->handle( $data_source );
 	}
@@ -190,6 +178,7 @@ abstract class Tribe__Process__Handler {
 	 *
 	 * @since 4.7.12
 	 * @since 4.9.5 Pulled `dispatch` method logic from the `WP_Async_Request` class.
+	 * @since 6.14.4 Logs the names of the data fields, not their values.
 	 *
 	 * @return mixed
 	 */
@@ -198,7 +187,7 @@ abstract class Tribe__Process__Handler {
 			( defined( 'TRIBE_NO_ASYNC' ) && true === TRIBE_NO_ASYNC )
 			|| true === (bool) getenv( 'TRIBE_NO_ASYNC' )
 		) {
-			do_action( 'tribe_log', 'debug', $this->identifier, [ 'action' => 'sync_handle', 'data' => $this->data ] );
+			$this->log( 'debug', 'sync_handle', $this->data );
 
 			return $this->sync_handle( $this->data );
 		}
@@ -207,7 +196,7 @@ abstract class Tribe__Process__Handler {
 			$url  = add_query_arg( $this->get_query_args(), $this->get_query_url() );
 			$args = $this->get_post_args();
 
-			do_action( 'tribe_log', 'debug', $this->identifier, [ 'action' => 'async_dispatch', 'data' => $this->data ] );
+			$this->log( 'debug', 'async_dispatch', $this->data );
 
 			return wp_remote_post( esc_url_raw( $url ), $args );
 		}
@@ -228,20 +217,10 @@ abstract class Tribe__Process__Handler {
 				$src    = call_user_func( [ $class, 'action' ] );
 				$logger->log( 'Could not schedule event for cron-based handling', Tribe__Log::ERROR, $src );
 
-				do_action(
-					'tribe_log',
-					'error',
-					$this->identifier,
-					[ 'action' => 'schedule_cron', 'data' => $this->data ]
-				);
+				$this->log( 'error', 'schedule_cron', $this->data );
 			}
 
-			do_action(
-				'tribe_log',
-				'debug',
-				$this->identifier,
-				[ 'action' => 'schedule_cron', 'data' => $this->data ]
-			);
+			$this->log( 'debug', 'schedule_cron', $this->data );
 		}
 
 		return true;
@@ -360,4 +339,28 @@ abstract class Tribe__Process__Handler {
 	 *                    of the handling (cron) or nothing (async).
 	 */
 	abstract protected function handle( ?array $data_source = null );
+
+	/**
+	 * Logs a handling step by the names of its data fields: the values can hold the request
+	 * nonce and the queued items.
+	 *
+	 * @since 6.14.4
+	 *
+	 * @param string $level  The log level.
+	 * @param string $action The handling step.
+	 * @param mixed  $data   The data the step works on.
+	 *
+	 * @return void
+	 */
+	private function log( string $level, string $action, $data ): void {
+		do_action(
+			'tribe_log',
+			$level,
+			$this->identifier,
+			[
+				'action'    => $action,
+				'data_keys' => is_array( $data ) ? array_keys( $data ) : [],
+			]
+		);
+	}
 }

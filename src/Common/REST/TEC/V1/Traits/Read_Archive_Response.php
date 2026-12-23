@@ -14,6 +14,7 @@ namespace TEC\Common\REST\TEC\V1\Traits;
 use TEC\Common\Contracts\Repository_Interface;
 use TEC\Common\REST\Password_Protected_Search;
 use TEC\Common\StellarWP\Arrays\Arr;
+use Tribe__Repository__Interface;
 use WP_Post_Type;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -90,15 +91,16 @@ trait Read_Archive_Response {
 	 * Builds the entities query using the ORM.
 	 *
 	 * @since 6.9.0
-	 * @since 6.14.3 Left password-protected entities the requester cannot read out of the search matches.
+	 * @since 6.14.3 Left password-protected entities the requester cannot read out of the search matches. Builds the
+	 *            query on the ORM `get_archive_read_orm()` returns.
 	 *
 	 * @param array $params The sanitized parameters to use for the request.
 	 *
 	 * @return Repository_Interface The entities query.
 	 */
 	protected function build_query( array $params = [] ): Repository_Interface {
-		/** @var Repository_Interface $query */
-		$query = $this->get_orm();
+		/** @var Tribe__Repository__Interface $query */
+		$query = $this->get_archive_read_orm();
 
 		$search  = $params['search'] ?? '';
 		$orderby = $params['orderby'] ?? '';
@@ -128,28 +130,33 @@ trait Read_Archive_Response {
 
 		$query->by_args( $params );
 
-		if ( $search ) {
-			$unreadable = tribe( Password_Protected_Search::class )->get_unreadable_matches(
-				$this->get_post_type(),
-				$search,
-				$params['status'],
-				$this->get_request()
+		$unreadable = $search ? $this->get_unreadable_protected_ids() : [];
+
+		if ( $unreadable ) {
+			$query_vars = $query->get_hash_data( [ 'include' => [ 'post__in', 'post__not_in' ] ] )['query_vars'];
+
+			/*
+			 * The repository replaces `post__not_in` rather than merging it: keep the IDs the query already excludes.
+			 */
+			$query->not_in(
+				array_values(
+					array_unique(
+						array_merge(
+							Arr::list_to_array( $query_vars['post__not_in'] ?? [] ),
+							$unreadable
+						)
+					)
+				)
 			);
 
-			if ( $unreadable ) {
-				// The repository replaces `post__not_in` rather than merging it: keep the IDs already excluded.
-				$query->where(
-					'post__not_in',
-					array_values( array_unique( array_merge( Arr::list_to_array( $params['post__not_in'] ?? [] ), $unreadable ) ) )
-				);
+			/*
+			 * `WP_Query` skips `post__not_in` when `post__in` is not empty, so the IDs come out of `post__in` too.
+			 * An empty `post__in` would lift the restriction: use an ID that cannot match instead.
+			 */
+			if ( ! empty( $query_vars['post__in'] ) ) {
+				$readable = array_diff( array_map( 'absint', Arr::list_to_array( $query_vars['post__in'] ) ), $unreadable );
 
-				/*
-				 * `WP_Query` skips `post__not_in` when `post__in` is not empty, so the IDs come out of `post__in` too.
-				 * An empty `post__in` would lift the restriction: use an ID that cannot match instead.
-				 */
-				if ( ! empty( $params['post__in'] ) ) {
-					$query->where( 'post__in', array_values( array_diff( Arr::list_to_array( $params['post__in'] ), $unreadable ) ) ?: [ 0 ] );
-				}
+				$query->in( $readable ? array_values( $readable ) : [ 0 ] );
 			}
 		}
 
@@ -162,6 +169,21 @@ trait Read_Archive_Response {
 		 * @param array                        $params  The sanitized parameters to use for the request.
 		 */
 		return apply_filters( 'tec_rest_' . $this->get_post_type() . '_query', $query, $params );
+	}
+
+	/**
+	 * Returns the ORM the entities are read with.
+	 *
+	 * The endpoint's ORM by default. Private on purpose: an endpoint that reads on other terms than it
+	 * writes replaces it in the class that uses this trait directly; a replacement in a subclass, or in
+	 * a class that inherits the trait, is ignored.
+	 *
+	 * @since 6.14.3
+	 *
+	 * @return Repository_Interface The ORM to read the entities with.
+	 */
+	private function get_archive_read_orm(): Repository_Interface {
+		return $this->get_orm();
 	}
 
 	/**
@@ -228,4 +250,15 @@ trait Read_Archive_Response {
 	 * @return Repository_Interface
 	 */
 	abstract public function get_orm(): Repository_Interface;
+
+	/**
+	 * Returns the IDs of the password-protected entities a search must leave out for the requester.
+	 *
+	 * @since 6.14.4
+	 *
+	 * @return int[] The IDs to leave out of the search matches.
+	 */
+	private function get_unreadable_protected_ids(): array {
+		return tribe( Password_Protected_Search::class )->get_unreadable_ids( $this->get_post_type(), $this->get_request() );
+	}
 }

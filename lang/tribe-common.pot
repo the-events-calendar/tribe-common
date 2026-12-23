@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Tribe Common 6.14.1.1\n"
+"Project-Id-Version: Tribe Common 6.14.3.1\n"
 "Report-Msgid-Bugs-To: https://evnt.is/191x\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-24T20:20:06+00:00\n"
+"POT-Creation-Date: 2026-12-17T16:24:29+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: tribe-common\n"
@@ -1686,13 +1686,13 @@ msgid "Black Friday Sale"
 msgstr ""
 
 #. translators: %1$s: Sale year (numeric), %2$s: Sale name
-#: src/Common/Admin/Conditional_Content/Black_Friday.php:147
+#: src/Common/Admin/Conditional_Content/Black_Friday.php:137
 #, php-format
 msgid "%1$s %2$s for Event Tickets 30%% off plugins, add-ons, bundles, everything!."
 msgstr ""
 
 #. translators: %1$s: Sale year (numeric), %2$s: Sale name
-#: src/Common/Admin/Conditional_Content/Black_Friday.php:157
+#: src/Common/Admin/Conditional_Content/Black_Friday.php:147
 #, php-format
 msgid "%1$s %2$s for The Events Calendar 30%% off plugins, add-ons, bundles, everything!."
 msgstr ""
@@ -1982,62 +1982,67 @@ msgctxt "Connection could not be deleted failure message."
 msgid "Connection was not deleted"
 msgstr ""
 
-#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:287
+#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:299
+msgctxt "JWT access_token cannot be verified error message."
+msgid "Access_token cannot be verified."
+msgstr ""
+
+#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:312
 msgctxt "JWT access_token issuer does not match with this server error message."
 msgid "Access_token issuer does not match with this server."
 msgstr ""
 
-#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:295
+#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:320
 msgctxt "JWT access_token s missing data error message."
 msgid "Access_token is missing data."
 msgstr ""
 
-#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:355
+#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:380
 msgctxt "Account failed to load failure message."
 msgid "Consumer ID failed to load, please check the value and try again."
 msgstr ""
 
-#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:386
+#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:411
 msgctxt "Connection authorization error for no consumer secret."
 msgid "Consumer ID is required to authorize your connection."
 msgstr ""
 
-#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:396
+#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:421
 msgctxt "Connection authorization error for no consumer secret."
 msgid "Consumer Secret is required to authorize your connection."
 msgstr ""
 
-#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:409
+#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:434
 msgctxt "Connection authorization error for the consumer secrets not matching."
 msgid "Consumer Secret does not match."
 msgstr ""
 
-#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:419
+#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:444
 msgctxt "Connection authorization error for no account name."
 msgid "Account is missing a name."
 msgstr ""
 
-#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:429
+#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:454
 msgctxt "Connection authorization error for no account permissions."
 msgid "Account is missing permissions."
 msgstr ""
 
-#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:439
+#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:464
 msgctxt "Connection authorization error for no user selected."
 msgid "Account is missing a user, please select one and try again.."
 msgstr ""
 
-#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:450
+#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:475
 msgctxt "Connection authorization error for account user not loading."
 msgid "Selected user could not be loaded."
 msgstr ""
 
-#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:785
+#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:815
 msgctxt "The label of the users dropdown for an integration."
 msgid "Users"
 msgstr ""
 
-#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:798
+#: src/Common/Event_Automator/Integrations/Connections/Integration_Connections.php:828
 msgctxt "The placeholder for the dropdown to select a user."
 msgid "Select a User"
 msgstr ""
@@ -2529,32 +2534,37 @@ msgctxt "Description for the Zapier Attendee REST endpoint required parameter."
 msgid "The access token to authorize Zapier connection."
 msgstr ""
 
-#: src/Common/Event_Automator/Zapier/REST/V1/Endpoints/Authorize.php:45
+#: src/Common/Event_Automator/Zapier/REST/V1/Endpoints/Authorize.php:46
 msgctxt "Display name of the Zapier endpoint for authorization."
 msgid "Authorize"
 msgstr ""
 
-#: src/Common/Event_Automator/Zapier/REST/V1/Endpoints/Authorize.php:129
+#: src/Common/Event_Automator/Zapier/REST/V1/Endpoints/Authorize.php:87
+msgctxt "Zapier REST API authorize error message while no access token can be issued."
+msgid "Authorization is unavailable. An administrator must check the Integrations settings."
+msgstr ""
+
+#: src/Common/Event_Automator/Zapier/REST/V1/Endpoints/Authorize.php:141
 msgctxt "Zapier REST API authorize success message."
 msgid "Returns successful authentication"
 msgstr ""
 
-#: src/Common/Event_Automator/Zapier/REST/V1/Endpoints/Authorize.php:135
+#: src/Common/Event_Automator/Zapier/REST/V1/Endpoints/Authorize.php:147
 msgctxt "Zapier REST API authorize failure message."
 msgid "A required authentication parameter is missing or an input parameter is in the wrong format"
 msgstr ""
 
-#: src/Common/Event_Automator/Zapier/REST/V1/Endpoints/Authorize.php:151
+#: src/Common/Event_Automator/Zapier/REST/V1/Endpoints/Authorize.php:163
 msgctxt "Zapier REST API description for consumer id parameter."
 msgid "The consumer id to authorize Zapier connection."
 msgstr ""
 
-#: src/Common/Event_Automator/Zapier/REST/V1/Endpoints/Authorize.php:157
+#: src/Common/Event_Automator/Zapier/REST/V1/Endpoints/Authorize.php:169
 msgctxt "Zapier REST API description for consumer secret parameter."
 msgid "The consumer secret to authorize Zapier connection."
 msgstr ""
 
-#: src/Common/Event_Automator/Zapier/REST/V1/Endpoints/Authorize.php:163
+#: src/Common/Event_Automator/Zapier/REST/V1/Endpoints/Authorize.php:175
 msgctxt "Zapier app name parameter."
 msgid "The app name of the Zapier connection."
 msgstr ""
@@ -2752,6 +2762,16 @@ msgstr ""
 msgid "The below query failed with the message(s): %s"
 msgstr ""
 
+#: src/Common/Licensing/Key_Storage/Unreadable_Notice.php:210
+msgid "Some saved license keys cannot be read, so their plugins treat them as missing. This happens when the security keys in wp-config.php change after the license keys were saved."
+msgstr ""
+
+#. Translators: %1$s is the opening link tag to the Licenses settings, %2$s is the closing link tag.
+#: src/Common/Licensing/Key_Storage/Unreadable_Notice.php:212
+#, php-format
+msgid "To fix it, open the %1$sLicenses settings%2$s and enter the license keys again."
+msgstr ""
+
 #: src/Common/Notifications/Controller.php:94
 msgid "Read notifications"
 msgstr ""
@@ -2817,7 +2837,7 @@ msgstr ""
 msgid "Whether to bypass Trash and force deletion."
 msgstr ""
 
-#: src/Common/REST/TEC/V1/Controller.php:332
+#: src/Common/REST/TEC/V1/Controller.php:398
 msgid "Password protected"
 msgstr ""
 
@@ -3335,16 +3355,16 @@ msgstr ""
 msgid "The entity could not be trashed."
 msgstr ""
 
-#: src/Common/REST/TEC/V1/Traits/Read_Archive_Response.php:53
+#: src/Common/REST/TEC/V1/Traits/Read_Archive_Response.php:55
 #: src/Common/REST/TEC/V1/Traits/Read_Custom_Archive_Response.php:53
 msgid "The requested page was not found."
 msgstr ""
 
 #: src/Common/REST/TEC/V1/Traits/Read_Custom_Entity_Response.php:41
 #: src/Common/REST/TEC/V1/Traits/Read_Custom_Entity_Response.php:52
-#: src/Common/REST/TEC/V1/Traits/Read_Entity_Response.php:45
-#: src/Common/REST/TEC/V1/Traits/Read_Entity_Response.php:54
-#: src/Common/REST/TEC/V1/Traits/Read_Entity_Response.php:95
+#: src/Common/REST/TEC/V1/Traits/Read_Entity_Response.php:47
+#: src/Common/REST/TEC/V1/Traits/Read_Entity_Response.php:58
+#: src/Common/REST/TEC/V1/Traits/Read_Entity_Response.php:98
 msgid "The entity could not be read."
 msgstr ""
 
@@ -3362,6 +3382,20 @@ msgstr ""
 #: src/Common/REST/TEC/V1/Traits/Update_Custom_Entity_Response.php:67
 #: src/Common/REST/TEC/V1/Traits/Update_Entity_Response.php:92
 msgid "Entity not found after update."
+msgstr ""
+
+#. Translators: %1$s is the name of an integration, Zapier or Power Automate.
+#: src/Common/Signing_Secrets/Unreadable_Notice.php:88
+#, php-format
+msgid "%1$s: Event Automator cannot read the saved secret. Restore the previous security keys, or create every %1$s connection again in the Integrations settings. Saving one new connection replaces the secret, so each connection made before it has to be created again."
+msgstr ""
+
+#: src/Common/Signing_Secrets/Unreadable_Notice.php:95
+msgid "Promoter: Promoter cannot reach this site. Restore the previous security keys, or connect the site to Promoter again."
+msgstr ""
+
+#: src/Common/Signing_Secrets/Unreadable_Notice.php:109
+msgid "The security keys in wp-config.php changed after these connections were set up, so their saved secrets cannot be read and the connections are paused."
 msgstr ""
 
 #. Translators: %1$s the post type label.
@@ -5886,15 +5920,15 @@ msgstr ""
 msgid "There is a new version of %1$s available. %2$s"
 msgstr ""
 
-#: src/Tribe/PUE/Checker.php:2250
+#: src/Tribe/PUE/Checker.php:2261
 msgid "A valid license has been entered by your network administrator."
 msgstr ""
 
-#: src/Tribe/PUE/Checker.php:2251
+#: src/Tribe/PUE/Checker.php:2262
 msgid "No license entered. Consult your network administrator."
 msgstr ""
 
-#: src/Tribe/PUE/Checker.php:2252
+#: src/Tribe/PUE/Checker.php:2263
 msgid "Expired license. Consult your network administrator."
 msgstr ""
 
@@ -6000,38 +6034,38 @@ msgstr ""
 msgid "There are no fields set up for this tab yet."
 msgstr ""
 
-#: src/Tribe/Support.php:194
+#: src/Tribe/Support.php:198
 msgid "English"
 msgstr ""
 
-#: src/Tribe/Support.php:213
-#: src/Tribe/Support.php:214
+#: src/Tribe/Support.php:217
+#: src/Tribe/Support.php:218
 msgid "Unknown or not set"
 msgstr ""
 
-#: src/Tribe/Support.php:224
+#: src/Tribe/Support.php:228
 msgid "Rewrite rules were purged on load of this help page. Chances are there is a rewrite rule flush occurring in a plugin or theme!"
 msgstr ""
 
-#: src/Tribe/Support.php:336
+#: src/Tribe/Support.php:340
 msgid "Yes, automatically share my system information with The Events Calendar's support team"
 msgstr ""
 
-#: src/Tribe/Support.php:337
+#: src/Tribe/Support.php:341
 msgid "Your system information will only be used by The Events Calendar's support team. All information is stored securely. We do not share this information with any third parties."
 msgstr ""
 
-#: src/Tribe/Support.php:356
-#: src/Tribe/Support.php:361
+#: src/Tribe/Support.php:360
+#: src/Tribe/Support.php:365
 msgid "Invalid Key"
 msgstr ""
 
-#: src/Tribe/Support.php:394
-#: src/Tribe/Support.php:420
+#: src/Tribe/Support.php:398
+#: src/Tribe/Support.php:424
 msgid "Permission Error"
 msgstr ""
 
-#: src/Tribe/Support.php:408
+#: src/Tribe/Support.php:412
 msgid "Unique System Info Key Generated"
 msgstr ""
 
@@ -6261,8 +6295,8 @@ msgstr ""
 msgid "remove"
 msgstr ""
 
-#: src/modules/elements/time-picker/element.js:48
-#: src/modules/elements/time-picker/element.js:136
+#: src/modules/elements/time-picker/element.js:47
+#: src/modules/elements/time-picker/element.js:132
 msgid "All Day"
 msgstr ""
 

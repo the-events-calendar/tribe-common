@@ -27,10 +27,11 @@ final class Post_Lookup {
 	 * Returns the post of the given type with the given title, if any.
 	 *
 	 * Replaces `get_page_by_title()`, deprecated in WordPress 6.2, with the query it ran: the
-	 * title compared as given, a post in any status. A post in the trash only wins when no other
-	 * post has the title; otherwise the lowest ID wins, whatever its status. `get_page_by_title()`
-	 * set no order, so the post it returned depended on the database's query plan. A blank title
-	 * matches nothing.
+	 * title compared as given, a post in any status. A post the admin leaves out of its "All"
+	 * list (trashed, ignored, auto-draft: any status registered with `show_in_admin_all_list`
+	 * false, or not registered at all) only wins when no listed post has the title; otherwise the
+	 * lowest ID wins, whatever its status. `get_page_by_title()` set no order, so the post it
+	 * returned depended on the database's query plan. A blank title matches nothing.
 	 *
 	 * Not a `WP_Query`: its `title` argument is trimmed and unslashed before it is compared, and
 	 * a query for events picks up The Events Calendar's date filters.
@@ -47,12 +48,16 @@ final class Post_Lookup {
 			return null;
 		}
 
+		$listed_statuses = array_values( get_post_stati( [ 'show_in_admin_all_list' => true ] ) );
+		$placeholders    = implode( ', ', array_fill( 0, count( $listed_statuses ), '%s' ) );
+
 		$post_id = DB::get_var(
 			DB::prepare(
-				"SELECT ID FROM %i WHERE post_title = %s AND post_type = %s ORDER BY post_status = 'trash' ASC, ID ASC LIMIT 1",
+				"SELECT ID FROM %i WHERE post_title = %s AND post_type = %s ORDER BY post_status IN ( {$placeholders} ) DESC, ID ASC LIMIT 1",
 				DB::prefix( 'posts' ),
 				$title,
-				$post_type
+				$post_type,
+				...$listed_statuses
 			)
 		);
 

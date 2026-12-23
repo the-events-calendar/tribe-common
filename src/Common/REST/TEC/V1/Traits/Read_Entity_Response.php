@@ -31,8 +31,8 @@ trait Read_Entity_Response {
 	 * @since 6.9.0
 	 * @since 6.13.3 Scoped the password-required bypass to this entity's own ID, so a linked
 	 *            post with a different password is no longer disclosed.
-	 * @since 6.14.3 Runs the post checks on the ID `get_entity_post_id()` returns, and reads the entity without
-	 *            bypassing the Custom Tables query.
+	 * @since 6.14.3 Runs the post checks on the ID `get_entity_post_id()` returns, and reads the entity with the ORM
+	 *            `get_entity_read_orm()` returns.
 	 *
 	 * @param array $params The sanitized parameters to use for the request.
 	 *
@@ -85,7 +85,7 @@ trait Read_Entity_Response {
 		}
 
 		try {
-			$entity = $this->get_orm()->by_args(
+			$entity = $this->get_entity_read_orm()->by_args(
 				[
 					'id'     => $id,
 					'status' => 'any',
@@ -124,6 +124,21 @@ trait Read_Entity_Response {
 	 */
 	private function get_entity_post_id( int $id ): int {
 		return $id;
+	}
+
+	/**
+	 * Returns the ORM the entity is read with.
+	 *
+	 * The endpoint's ORM by default. Private on purpose: an endpoint that reads on other terms than it
+	 * writes replaces it in the class that uses this trait directly; a replacement in a subclass, or in
+	 * a class that inherits the trait, is ignored.
+	 *
+	 * @since 6.14.3
+	 *
+	 * @return Repository_Interface The ORM to read the entity with.
+	 */
+	private function get_entity_read_orm(): Repository_Interface {
+		return $this->get_orm();
 	}
 
 	/**
